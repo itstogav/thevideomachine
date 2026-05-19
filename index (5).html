@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The Video Machine</title>
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,500;6..72,600;6..72,700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  *{margin:0;padding:0;box-sizing:border-box;}
+  :root{
+    --paper:#f7f5f0;--ink:#16140f;--soft:#5c574c;--faint:#8a8475;
+    --line:#d8d3c6;--line-strong:#16140f;--card:#fffefb;
+  }
+  body{font-family:'Newsreader',Georgia,serif;background:var(--paper);color:var(--ink);min-height:100vh;-webkit-font-smoothing:antialiased;}
+  .wrap{max-width:1080px;margin:0 auto;padding:0 28px;}
+  header{border-bottom:2px solid var(--line-strong);padding:38px 0 26px;}
+  .kicker{font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:0.32em;text-transform:uppercase;color:var(--soft);display:flex;justify-content:space-between;}
+  h1{font-size:52px;font-weight:700;letter-spacing:-0.02em;margin:18px 0 6px;line-height:0.98;}
+  .sub{font-size:17px;font-style:italic;color:var(--soft);}
+  .intro{padding:30px 0 10px;max-width:680px;font-size:17px;line-height:1.62;}
+  .panel{background:var(--card);border:1px solid var(--line);padding:32px;margin:26px 0 60px;max-width:660px;}
+  label{display:block;font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:0.18em;text-transform:uppercase;color:var(--soft);margin-bottom:9px;}
+  input,textarea{width:100%;padding:13px 14px;background:var(--paper);border:1px solid var(--line);color:var(--ink);font-family:'Newsreader',serif;font-size:16px;margin-bottom:22px;}
+  input:focus,textarea:focus{outline:none;border-color:var(--line-strong);}
+  textarea{min-height:104px;resize:vertical;}
+  .note{font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--faint);margin:-14px 0 22px;line-height:1.6;}
+  .err{font-family:'IBM Plex Mono',monospace;font-size:12px;color:#a3322a;border:1px solid #d8a59f;background:#f6e9e7;padding:12px 14px;margin-bottom:20px;line-height:1.5;}
+  .btn{width:100%;padding:16px;background:var(--ink);color:var(--paper);border:none;font-family:'IBM Plex Mono',monospace;font-size:13px;letter-spacing:0.16em;text-transform:uppercase;cursor:pointer;transition:opacity .15s;}
+  .btn:hover{opacity:0.85;}
+  .ghost{background:transparent;color:var(--ink);border:1px solid var(--line-strong);}
+  .hidden{display:none;}
+  .loadwrap{padding:90px 0;text-align:center;}
+  .pulse{width:54px;height:1px;background:var(--line-strong);margin:0 auto 26px;position:relative;overflow:hidden;}
+  .pulse::after{content:'';position:absolute;inset:0;background:var(--paper);animation:wipe 1.2s ease-in-out infinite;}
+  @keyframes wipe{0%{left:0;width:100%;}50%{left:0;width:0;}100%{left:100%;width:0;}}
+  .loadtxt{font-family:'IBM Plex Mono',monospace;font-size:12px;letter-spacing:0.14em;color:var(--soft);text-transform:uppercase;}
+  .resulthead{padding:34px 0 22px;border-bottom:2px solid var(--line-strong);}
+  .resulthead .pname{font-size:14px;font-family:'IBM Plex Mono',monospace;color:var(--soft);letter-spacing:0.1em;}
+  .resulthead h2{font-size:34px;font-weight:700;margin:10px 0 4px;letter-spacing:-0.01em;}
+  .resulthead .meta{font-size:15px;color:var(--soft);font-style:italic;}
+  .angle{border-bottom:1px solid var(--line);padding:34px 0;}
+  .angle-top{display:flex;align-items:baseline;justify-content:space-between;cursor:pointer;gap:20px;}
+  .angle-num{font-family:'IBM Plex Mono',monospace;font-size:12px;color:var(--faint);letter-spacing:0.2em;}
+  .angle-title{font-size:27px;font-weight:600;letter-spacing:-0.01em;flex:1;margin:0 18px;}
+  .angle-tag{font-family:'IBM Plex Mono',monospace;font-size:10.5px;letter-spacing:0.16em;text-transform:uppercase;color:var(--soft);border:1px solid var(--line);padding:5px 10px;white-space:nowrap;}
+  .angle-prem{font-size:16px;color:var(--soft);line-height:1.6;margin-top:12px;max-width:760px;font-style:italic;}
+  .expand{font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:0.14em;text-transform:uppercase;color:var(--ink);background:none;border:none;cursor:pointer;margin-top:18px;padding:8px 0;border-bottom:1px solid var(--line-strong);}
+  .body{display:none;margin-top:30px;}
+  .body.open{display:block;}
+  .blocklabel{font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:0.2em;text-transform:uppercase;color:var(--soft);margin:34px 0 16px;padding-bottom:8px;border-bottom:1px solid var(--line);}
+  .hooks{display:grid;gap:12px;}
+  .hookrow{display:flex;gap:16px;align-items:flex-start;padding:13px 16px;background:var(--card);border:1px solid var(--line);}
+  .hookrow .hn{font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--faint);padding-top:3px;}
+  .hookrow .ht{font-size:17px;line-height:1.5;}
+  .stage{padding:20px 0;border-bottom:1px solid var(--line);display:grid;grid-template-columns:148px 1fr;gap:24px;}
+  .stage:last-child{border-bottom:none;}
+  .stage-l .sn{font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--faint);letter-spacing:0.12em;}
+  .stage-l .st{font-size:17px;font-weight:600;margin-top:4px;}
+  .stage-l .stime{font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--soft);margin-top:6px;}
+  .stage-r div{margin-bottom:11px;font-size:15.5px;line-height:1.6;}
+  .stage-r .k{font-family:'IBM Plex Mono',monospace;font-size:10.5px;letter-spacing:0.14em;text-transform:uppercase;color:var(--faint);display:block;margin-bottom:3px;}
+  .stage-r .onscreen{font-weight:600;}
+  .stage-r .said{font-style:italic;color:var(--soft);}
+  .guide{display:grid;grid-template-columns:1fr 1fr;gap:30px;margin-top:6px;}
+  .guide .gcol h4{font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:0.16em;text-transform:uppercase;color:var(--soft);margin-bottom:12px;}
+  .guide .gcol p{font-size:15px;line-height:1.65;margin-bottom:10px;}
+  .rules{margin-top:6px;}
+  .rules .r{display:flex;gap:14px;padding:11px 0;border-bottom:1px solid var(--line);font-size:15px;line-height:1.55;}
+  .rules .r:last-child{border-bottom:none;}
+  .rules .r b{min-width:170px;}
+  .actions{padding:46px 0 90px;display:flex;gap:14px;}
+  @media(max-width:720px){
+    h1{font-size:38px;}
+    .stage{grid-template-columns:1fr;gap:8px;}
+    .guide{grid-template-columns:1fr;}
+    .angle-top{flex-wrap:wrap;}
+    .angle-title{margin:8px 0;flex-basis:100%;}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="kicker"><span>THE BUSINESS BUILDERS</span><span>CREATIVE TOOL / 02</span></div>
+    <h1>The Video Machine</h1>
+    <div class="sub">Feed it a product. Get a shootable ad brief built on The Video Ad Standard.</div>
+  </header>
+
+  <div id="inputStep">
+    <div class="intro">
+      Every brief this returns is mapped stage by stage to The Video Ad Standard: the hook, the sequence, the proof, the close. It does not give you ideas. It gives you something a client can start filming.
+    </div>
+    <div class="panel">
+      <label>Product URL</label>
+      <input id="urlInput" type="text" placeholder="https://store.com/product">
+      <label>Product Description</label>
+      <textarea id="descInput" placeholder="What it is, who it's for, key benefits, price. The more you feed it, the sharper the brief."></textarea>
+      <p class="note">// description drives brief quality. url alone is not reliably readable.</p>
+      <div id="errorBox" class="err hidden"></div>
+      <button id="runBtn" class="btn">Generate Video Briefs</button>
+    </div>
+  </div>
+
+  <div id="loadingStep" class="hidden">
+    <div class="loadwrap">
+      <div class="pulse"></div>
+      <div class="loadtxt" id="loadtxt">Analyzing product</div>
+    </div>
+  </div>
+
+  <div id="resultStep" class="hidden">
+    <div class="resulthead">
+      <div class="pname" id="pname">PRODUCT</div>
+      <h2>3 Video Ad Briefs</h2>
+      <div class="meta">Each one built end to end on The Video Ad Standard. Expand to see the full shot list.</div>
+    </div>
+    <div id="angleList"></div>
+    <div class="actions">
+      <button id="resetBtn" class="btn ghost">Run Another Product</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const STAGES=[
+  ["01","Hook","0 - 3s"],["02","Intro","3 - 6s"],["03","Benefit","6 - 12s"],
+  ["04","Pain Point","12 - 16s"],["05","Testimonial","16 - 22s"],["06","2nd Benefit","22 - 27s"],
+  ["07","2nd Pain Point","27 - 31s"],["08","2nd Testimonial","31 - 37s"],["09","3rd Benefit","37 - 42s"],
+  ["10","How-To","42 - 48s"],["11","3rd Testimonial","48 - 53s"],["12","Outro + CTA","53 - 60s"]
+];
+let angles=[];
+const $=id=>document.getElementById(id);
+function show(s){
+  $('inputStep').classList.toggle('hidden',s!=='input');
+  $('loadingStep').classList.toggle('hidden',s!=='load');
+  $('resultStep').classList.toggle('hidden',s!=='result');
+}
+function showErr(m){const e=$('errorBox');e.textContent='// '+m;e.classList.remove('hidden');}
+
+async function run(){
+  const url=$('urlInput').value.trim();
+  const description=$('descInput').value.trim();
+  if(!url && !description){showErr('feed it a url or description first');return;}
+  $('errorBox').classList.add('hidden');
+  show('load');
+  const seq=['Analyzing product','Mapping to The Video Ad Standard','Writing shot lists','Briefs ready'];
+  let i=0;$('loadtxt').textContent=seq[0];
+  const t=setInterval(()=>{i++;if(i<seq.length)$('loadtxt').textContent=seq[i];},1400);
+  try{
+    const r=await fetch('/api/generate',{
+      method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({url,description})
+    });
+    const data=await r.json();
+    clearInterval(t);
+    if(!r.ok||data.error) throw new Error(data.error||('request failed ('+r.status+')'));
+    angles=data.angles;
+    $('pname').textContent=(description||url).slice(0,60).toUpperCase();
+    renderAngles();show('result');
+  }catch(err){
+    clearInterval(t);show('input');showErr('machine error: '+err.message);
+  }
+}
+
+function renderAngles(){
+  const wrap=$('angleList');wrap.innerHTML='';
+  angles.forEach((a,idx)=>{
+    const el=document.createElement('div');
+    el.className='angle';
+    const hooks=(a.hooks||[]).map((h,i)=>
+      `<div class="hookrow"><div class="hn">0${i+1}</div><div class="ht">${h}</div></div>`).join('');
+    const stages=(a.stages||[]).map((s,i)=>{
+      const meta=STAGES[i]||["","",""];
+      return `<div class="stage">
+        <div class="stage-l"><div class="sn">STAGE ${meta[0]}</div><div class="st">${meta[1]}</div><div class="stime">${meta[2]}</div></div>
+        <div class="stage-r">
+          <div><span class="k">On-screen text</span><span class="onscreen">${s.onscreen||''}</span></div>
+          <div><span class="k">What's said</span><span class="said">${s.said||''}</span></div>
+          <div><span class="k">Shot to film</span>${s.shot||''}</div>
+        </div></div>`;
+    }).join('');
+    const tDir=(a.testimonial||[]).map(x=>`<p>${x}</p>`).join('');
+    const mDir=(a.music||[]).map(x=>`<p>${x}</p>`).join('');
+    const rules=(a.rules||[]).map(r=>`<div class="r"><b>${r.rule||''}</b><span>${r.applied||''}</span></div>`).join('');
+    el.innerHTML=`
+      <div class="angle-top" onclick="toggle(${idx})">
+        <div class="angle-num">ANGLE 0${idx+1}</div>
+        <div class="angle-title">${a.title||'Untitled'}</div>
+        <div class="angle-tag">${a.tag||''}</div>
+      </div>
+      <div class="angle-prem">${a.premise||''}</div>
+      <button class="expand" onclick="toggle(${idx})">View full shot list +</button>
+      <div class="body" id="body-${idx}">
+        <div class="blocklabel">Hook options / pick one, ranked strongest first</div>
+        <div class="hooks">${hooks}</div>
+        <div class="blocklabel">The sequence / shot by shot</div>
+        ${stages}
+        <div class="blocklabel">Testimonial direction</div>
+        <div class="guide"><div class="gcol">${tDir}</div><div class="gcol"><h4>Music & pacing</h4>${mDir}</div></div>
+        <div class="blocklabel">The production rules / applied to this product</div>
+        <div class="rules">${rules}</div>
+      </div>`;
+    wrap.appendChild(el);
+  });
+}
+function toggle(idx){$('body-'+idx).classList.toggle('open');event.stopPropagation();}
+$('runBtn').onclick=run;
+$('resetBtn').onclick=()=>show('input');
+</script>
+</body>
+</html>

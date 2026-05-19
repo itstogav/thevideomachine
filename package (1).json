@@ -1,0 +1,9 @@
+{
+  "name": "the-video-machine",
+  "version": "1.0.0",
+  "private": true,
+  "description": "The Video Machine - feed it a product, get a shootable ad brief built on The Video Ad Standard.",
+  "scripts": {
+    "dev": "vercel dev"
+  }
+}
